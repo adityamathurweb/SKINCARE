@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skinsync — Skincare Ingredient Checker</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --cream: #FAF7F2;
+            --warm-white: #FDF9F5;
+            --blush: #F2E8E0;
+            --rose: #D4826A;
+            --rose-dark: #B5614A;
+            --rose-light: #F5D5C8;
+            --sage: #8AAF8E;
+            --sage-light: #D6E8D8;
+            --amber: #C8A86B;
+            --amber-light: #F0E4C4;
+            --text: #2A2018;
+            --text-mid: #6B5A4E;
+            --text-light: #A08C7E;
+            --border: rgba(180, 140, 120, 0.18);
+            --border-mid: rgba(180, 140, 120, 0.3);
+            --shadow: rgba(80, 40, 20, 0.07);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── NOISE TEXTURE ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(250, 247, 242, 0.85);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            color: var(--text);
+            letter-spacing: 0.02em;
+        }
+
+        .nav-logo span {
+            color: var(--rose);
+            font-style: italic;
+        }
+
+        .nav-tag {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-light);
+        }
+
+        /* ── SCREENS ── */
+        .screen {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── WELCOME ── */
+        #welcome {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 100px 24px 60px;
+            position: relative;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .hero-circle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: 0.35;
+        }
+
+        .hero-circle.c1 {
+            width: 500px;
+            height: 500px;
+            background: var(--rose-light);
+            top: -80px;
+            left: -100px;
+        }
+
+        .hero-circle.c2 {
+            width: 400px;
+            height: 400px;
+            background: var(--sage-light);
+            bottom: -60px;
+            right: -80px;
+        }
+
+        .hero-circle.c3 {
+            width: 280px;
+            height: 280px;
+            background: var(--amber-light);
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 580px;
+            margin: 0 auto;
+        }
+
+        .hero-eyebrow {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--rose);
+            background: var(--rose-light);
+            padding: 5px 14px;
+            border-radius: 20px;
+            margin-bottom: 28px;
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(36px, 6vw, 58px);
+            line-height: 1.15;
+            color: var(--text);
+            margin-bottom: 20px;
+        }
+
+        .hero-title em {
+            color: var(--rose);
+            font-style: italic;
+        }
+
+        .hero-subtitle {
+            font-size: 17px;
+            font-weight: 300;
+            color: var(--text-mid);
+            line-height: 1.7;
+            margin-bottom: 44px;
+        }
+
+        .btn-hero {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--rose);
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            padding: 15px 32px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+            letter-spacing: 0.01em;
+            text-decoration: none;
+        }
+
+        .btn-hero:hover {
+            background: var(--rose-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-hero svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .hero-features {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin-top: 48px;
+            flex-wrap: wrap;
+        }
+
+        .hero-feat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-mid);
+        }
+
+        .hero-feat-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--rose);
+            flex-shrink: 0;
+        }
+
+        /* ── CONTENT WRAPPER ── */
+        .content-wrap {
+            max-width: 680px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 110px 24px 80px;
+            flex: 1;
+        }
+
+        /* ── PROGRESS ── */
+        .progress-bar {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 48px;
+        }
+
+        .prog-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .prog-step:last-child {
+            flex: 0;
+        }
+
+        .prog-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            flex-shrink: 0;
+            border: 1.5px solid var(--border-mid);
+            color: var(--text-light);
+            background: var(--warm-white);
+            transition: all 0.3s;
+        }
+
+        .prog-dot.active {
+            background: var(--rose);
+            border-color: var(--rose);
+            color: white;
+        }
+
+        .prog-dot.done {
+            background: var(--sage);
+            border-color: var(--sage);
+            color: white;
+        }
+
+        .prog-line {
+            flex: 1;
+            height: 1.5px;
+            background: var(--border-mid);
+            margin: 0 4px;
+        }
+
+        .prog-line.done {
+            background: var(--sage);
+        }
+
+        .prog-label {
+            font-size: 11px;
+            color: var(--text-light);
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        /* ── SECTION TITLE ── */
+        .section-eyebrow {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--rose);
+            margin-bottom: 10px;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 30px;
+            line-height: 1.25;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .section-sub {
+            font-size: 15px;
+            font-weight: 300;
+            color: var(--text-mid);
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        /* ── SKIN CARDS ── */
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        @media(max-width:520px) {
+            .skin-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .skin-card {
+            border: 1.5px solid var(--border-mid);
+            border-radius: 16px;
+            padding: 20px 14px;
+            cursor: pointer;
+            text-align: center;
+            background: var(--warm-white);
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .skin-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--rose-light);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .skin-card:hover::before {
+            opacity: 0.3;
+        }
+
+        .skin-card:hover {
+            border-color: var(--rose);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        .skin-card.selected {
+            border-color: var(--rose);
+            background: var(--rose-light);
+            box-shadow: 0 4px 16px rgba(212, 130, 106, 0.2);
+        }
+
+        .skin-card.selected::before {
+            opacity: 0;
+        }
+
+        .skin-icon {
+            font-size: 26px;
+            margin-bottom: 10px;
+            display: block;
+            position: relative;
+        }
+
+        .skin-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            position: relative;
+        }
+
+        .skin-desc {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .skin-card.selected .skin-name {
+            color: var(--rose-dark);
+        }
+
+        .custom-row {
+            margin-bottom: 24px;
+        }
+
+        .custom-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid var(--border-mid);
+            border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            color: var(--text);
+            background: var(--warm-white);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .custom-input:focus {
+            border-color: var(--rose);
+        }
+
+        .custom-input::placeholder {
+            color: var(--text-light);
+        }
+
+        /* ── BUTTONS ── */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--rose);
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            padding: 13px 28px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s, opacity 0.2s;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--rose-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--text-mid);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 400;
+            padding: 13px 20px;
+            border-radius: 50px;
+            border: 1.5px solid var(--border-mid);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-ghost:hover {
+            background: var(--blush);
+            border-color: var(--rose);
+            color: var(--text);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* ── INCIDecoder TIP ── */
+        .tip-box {
+            background: var(--blush);
+            border: 1px solid var(--border-mid);
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tip-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .tip-text {
+            font-size: 14px;
+            color: var(--text-mid);
+            line-height: 1.6;
+        }
+
+        .tip-text a {
+            color: var(--rose);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .tip-text a:hover {
+            text-decoration: underline;
+        }
+
+        .tip-steps {
+            margin-top: 8px;
+            padding-left: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .tip-steps li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-mid);
+        }
+
+        .tip-step-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--rose);
+            color: white;
+            font-size: 10px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .ing-textarea {
+            width: 100%;
+            min-height: 160px;
+            padding: 16px;
+            border: 1.5px solid var(--border-mid);
+            border-radius: 14px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.7;
+            background: var(--warm-white);
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+            margin-bottom: 22px;
+        }
+
+        .ing-textarea:focus {
+            border-color: var(--rose);
+        }
+
+        .ing-textarea::placeholder {
+            color: var(--text-light);
+        }
+
+        /* ── LOADING ── */
+        #loading {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 100px 24px;
+        }
+
+        .loader-wrap {
+            max-width: 380px;
+            margin: 0 auto;
+        }
+
+        .loader-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--rose-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin: 0 auto 28px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.08)
+            }
+        }
+
+        .loader-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .loader-sub {
+            font-size: 15px;
+            color: var(--text-mid);
+            margin-bottom: 36px;
+        }
+
+        .loader-bar {
+            height: 4px;
+            background: var(--blush);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loader-fill {
+            height: 100%;
+            background: var(--rose);
+            border-radius: 2px;
+            width: 0;
+            transition: width 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .loader-steps {
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .loader-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-light);
+            opacity: 0;
+            transform: translateY(6px);
+            transition: all 0.4s;
+        }
+
+        .loader-step.show {
+            opacity: 1;
+            transform: none;
+        }
+
+        .loader-step.done {
+            color: var(--sage);
+        }
+
+        .loader-step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* ── RESULTS ── */
+        #results .content-wrap {
+            padding-top: 110px;
+        }
+
+        .skin-badge-result {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--rose-light);
+            color: var(--rose-dark);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .overall-card {
+            border-radius: 18px;
+            padding: 22px 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .overall-card.suitable {
+            background: var(--sage-light);
+            border: 1px solid rgba(138, 175, 142, 0.3);
+        }
+
+        .overall-card.caution {
+            background: var(--amber-light);
+            border: 1px solid rgba(200, 168, 107, 0.3);
+        }
+
+        .overall-card.avoid {
+            background: var(--rose-light);
+            border: 1px solid rgba(212, 130, 106, 0.3);
+        }
+
+        .overall-verdict {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .overall-card.suitable .overall-verdict {
+            color: #3A6B40;
+        }
+
+        .overall-card.caution .overall-verdict {
+            color: #7A5A20;
+        }
+
+        .overall-card.avoid .overall-verdict {
+            color: #8B3A28;
+        }
+
+        .overall-reason {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .overall-card.suitable .overall-reason {
+            color: #4A8050;
+        }
+
+        .overall-card.caution .overall-reason {
+            color: #8A6A30;
+        }
+
+        .overall-card.avoid .overall-reason {
+            color: #9B4A38;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .metric-card {
+            background: var(--warm-white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .metric-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+        }
+
+        .metric-num.good {
+            color: var(--sage);
+        }
+
+        .metric-num.caution {
+            color: var(--amber);
+        }
+
+        .metric-num.avoid {
+            color: var(--rose);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+
+        .ing-section {
+            margin-bottom: 20px;
+        }
+
+        .ing-section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ing-section-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .ing-section-dot.good {
+            background: var(--sage);
+        }
+
+        .ing-section-dot.caution {
+            background: var(--amber);
+        }
+
+        .ing-section-dot.avoid {
+            background: var(--rose);
+        }
+
+        .ing-section-title {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-mid);
+        }
+
+        .ing-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 16px;
+        }
+
+        .ing-row:last-child {
+            border-bottom: none;
+        }
+
+        .ing-name-pill {
+            font-size: 13px;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 20px;
+            flex-shrink: 0;
+        }
+
+        .ing-name-pill.good {
+            background: var(--sage-light);
+            color: #3A6B40;
+        }
+
+        .ing-name-pill.caution {
+            background: var(--amber-light);
+            color: #7A5A20;
+        }
+
+        .ing-name-pill.avoid {
+            background: var(--rose-light);
+            color: #8B3A28;
+        }
+
+        .ing-reason {
+            font-size: 13px;
+            color: var(--text-light);
+            line-height: 1.5;
+            text-align: right;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            text-align: center;
+            padding: 28px 24px;
+            font-size: 12px;
+            color: var(--text-light);
+            border-top: 1px solid var(--border);
+            letter-spacing: 0.02em;
+        }
+
+        footer a {
+            color: var(--rose);
+            text-decoration: none;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .fade-up {
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .fade-up-1 {
+            animation-delay: 0.05s;
+        }
+
+        .fade-up-2 {
+            animation-delay: 0.12s;
+        }
+
+        .fade-up-3 {
+            animation-delay: 0.2s;
+        }
+
+        .fade-up-4 {
+            animation-delay: 0.28s;
+        }
+
+        /* ── ERROR ── */
+        .error-box {
+            background: var(--rose-light);
+            border: 1px solid rgba(212, 130, 106, 0.4);
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 14px;
+            color: #8B3A28;
+            margin-bottom: 16px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <div class="nav-logo">Skin<span>sync</span></div>
+        <div class="nav-tag">Ingredient Checker</div>
+    </nav>
+
+    <!-- WELCOME -->
+    <div id="welcome" class="screen active">
+        <div class="hero-bg">
+            <div class="hero-circle c1"></div>
+            <div class="hero-circle c2"></div>
+            <div class="hero-circle c3"></div>
+        </div>
+        <div class="hero-content fade-up">
+            <div class="hero-eyebrow">Powered by AI + INCIDecoder</div>
+            <h1 class="hero-title">Know what's in your<br><em>skincare</em>, really.</h1>
+            <p class="hero-subtitle">Paste any product's ingredient list and instantly see how each ingredient interacts
+                with your specific skin type — no guesswork needed.</p>
+            <button class="btn-hero" onclick="goTo('skin')">
+                Start my skin check
+                <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+            </button>
+            <div class="hero-features">
+                <div class="hero-feat">
+                    <div class="hero-feat-dot"></div>All 5 skin types
+                </div>
+                <div class="hero-feat">
+                    <div class="hero-feat-dot"></div>Custom skin profiles
+                </div>
+                <div class="hero-feat">
+                    <div class="hero-feat-dot"></div>Per-ingredient breakdown
+                </div>
+                <div class="hero-feat">
+                    <div class="hero-feat-dot"></div>Free & instant
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKIN TYPE -->
+    <div id="skin" class="screen">
+        <div class="content-wrap">
+            <div class="progress-bar fade-up">
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot active" id="pd1">1</div>
+                    </div>
+                    <div class="prog-line" id="pl1"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot" id="pd2">2</div>
+                    </div>
+                    <div class="prog-line" id="pl2"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot" id="pd3">3</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fade-up fade-up-1">
+                <div class="section-eyebrow">Step 1 of 3</div>
+                <h2 class="section-title">What's your skin type?</h2>
+                <p class="section-sub">Choose the one that best describes your skin, or describe your own unique
+                    profile.</p>
+            </div>
+
+            <div class="skin-grid fade-up fade-up-2" id="skinGrid">
+                <div class="skin-card" onclick="selectSkin(this,'Oily')">
+                    <span class="skin-icon">💧</span>
+                    <div class="skin-name">Oily</div>
+                    <div class="skin-desc">Shiny, enlarged pores, acne-prone</div>
+                </div>
+                <div class="skin-card" onclick="selectSkin(this,'Dry')">
+                    <span class="skin-icon">🌵</span>
+                    <div class="skin-name">Dry</div>
+                    <div class="skin-desc">Tight, flaky, rough texture</div>
+                </div>
+                <div class="skin-card" onclick="selectSkin(this,'Combination')">
+                    <span class="skin-icon">⚖️</span>
+                    <div class="skin-name">Combination</div>
+                    <div class="skin-desc">Oily T-zone, dry cheeks</div>
+                </div>
+                <div class="skin-card" onclick="selectSkin(this,'Sensitive')">
+                    <span class="skin-icon">🌸</span>
+                    <div class="skin-name">Sensitive</div>
+                    <div class="skin-desc">Easily irritated, redness</div>
+                </div>
+                <div class="skin-card" onclick="selectSkin(this,'Normal')">
+                    <span class="skin-icon">🌿</span>
+                    <div class="skin-name">Normal</div>
+                    <div class="skin-desc">Balanced, few concerns</div>
+                </div>
+                <div class="skin-card" id="customCard" onclick="selectSkin(this,'Custom')">
+                    <span class="skin-icon">✏️</span>
+                    <div class="skin-name">Custom</div>
+                    <div class="skin-desc">Describe your own profile</div>
+                </div>
+            </div>
+
+            <div class="custom-row fade-up fade-up-3" id="customRow" style="display:none;">
+                <input class="custom-input" id="customInput" type="text"
+                    placeholder="e.g. Acne-prone with redness and dehydration..." />
+            </div>
+
+            <div class="fade-up fade-up-4">
+                <button class="btn-primary" id="skinNextBtn" onclick="goToIngredients()" disabled>
+                    Continue
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5" stroke="white" stroke-width="1.5" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <footer>Skinsync &mdash; <a href="https://incidecoder.com" target="_blank">Powered by INCIDecoder</a></footer>
+    </div>
+
+    <!-- INGREDIENTS -->
+    <div id="ingredients" class="screen">
+        <div class="content-wrap">
+            <div class="progress-bar fade-up">
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot done">✓</div>
+                    </div>
+                    <div class="prog-line done"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot active">2</div>
+                    </div>
+                    <div class="prog-line"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot">3</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fade-up fade-up-1">
+                <div class="section-eyebrow">Step 2 of 3</div>
+                <h2 class="section-title">Paste your ingredients</h2>
+                <p class="section-sub">Find your product on INCIDecoder, copy the full ingredient list, and paste it
+                    below.</p>
+            </div>
+
+            <div class="tip-box fade-up fade-up-2">
+                <div class="tip-icon">🔍</div>
+                <div class="tip-text">
+                    <strong>How to get your ingredients:</strong>
+                    <ol class="tip-steps">
+                        <li>
+                            <div class="tip-step-num">1</div>Go to <a href="https://incidecoder.com"
+                                target="_blank">incidecoder.com</a>
+                        </li>
+                        <li>
+                            <div class="tip-step-num">2</div>Search for your product by name or brand
+                        </li>
+                        <li>
+                            <div class="tip-step-num">3</div>Copy the full ingredient list and paste it below
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="error-box" id="errorBox">Please paste your ingredient list before analyzing.</div>
+
+            <textarea class="ing-textarea fade-up fade-up-3" id="ingredientsBox"
+                placeholder="e.g. Aqua, Glycerin, Niacinamide, Salicylic Acid, Sodium Hyaluronate, Fragrance, Alcohol Denat, Zinc PCA..."></textarea>
+
+            <div class="btn-row fade-up fade-up-4">
+                <button class="btn-ghost" onclick="goTo('skin')">← Back</button>
+                <button class="btn-primary" onclick="analyzeIngredients()">
+                    Analyze my product
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M7 1.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11z" stroke="white" stroke-width="1.3" />
+                        <path d="M7 4.5v3l2 1" stroke="white" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <footer>Skinsync &mdash; <a href="https://incidecoder.com" target="_blank">Powered by INCIDecoder</a></footer>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading" class="screen">
+        <div class="loader-wrap">
+            <div class="loader-icon">🔬</div>
+            <h2 class="loader-title">Analyzing ingredients...</h2>
+            <p class="loader-sub">Cross-referencing with your skin profile</p>
+            <div class="loader-bar">
+                <div class="loader-fill" id="loaderFill"></div>
+            </div>
+            <div class="loader-steps" id="loaderSteps">
+                <div class="loader-step" id="ls1">
+                    <div class="loader-step-dot"></div>Parsing ingredient list
+                </div>
+                <div class="loader-step" id="ls2">
+                    <div class="loader-step-dot"></div>Matching to skin type profile
+                </div>
+                <div class="loader-step" id="ls3">
+                    <div class="loader-step-dot"></div>Checking known irritants
+                </div>
+                <div class="loader-step" id="ls4">
+                    <div class="loader-step-dot"></div>Generating your report
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results" class="screen">
+        <div class="content-wrap">
+            <div class="progress-bar fade-up">
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot done">✓</div>
+                    </div>
+                    <div class="prog-line done"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot done">✓</div>
+                    </div>
+                    <div class="prog-line done"></div>
+                </div>
+                <div class="prog-step">
+                    <div>
+                        <div class="prog-dot active">3</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fade-up fade-up-1">
+                <div class="section-eyebrow">Your results</div>
+                <h2 class="section-title">Ingredient report</h2>
+            </div>
+
+            <div id="skinTypeBadge" class="skin-badge-result fade-up fade-up-2"></div>
+            <div id="overallCard" class="fade-up fade-up-2"></div>
+            <div class="metrics fade-up fade-up-3" id="metricsRow"></div>
+            <div id="resultsBody" class="fade-up fade-up-4"></div>
+
+            <div class="result-actions">
+                <button class="btn-ghost" onclick="goTo('ingredients')">← Check another product</button>
+                <button class="btn-primary" onclick="goTo('skin')">New skin type</button>
+            </div>
+        </div>
+        <footer>Skinsync &mdash; <a href="https://incidecoder.com" target="_blank">Powered by INCIDecoder</a> &mdash;
+            For informational use only</footer>
+    </div>
+
+    <script>
+        let selectedSkin = '';
+
+        function goTo(s) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(s).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectSkin(card, type) {
+            document.querySelectorAll('.skin-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selectedSkin = type;
+            const cr = document.getElementById('customRow');
+            cr.style.display = type === 'Custom' ? 'block' : 'none';
+            const btn = document.getElementById('skinNextBtn');
+            btn.disabled = false;
+        }
+
+        function goToIngredients() {
+            if (!selectedSkin) return;
+            if (selectedSkin === 'Custom') {
+                const v = document.getElementById('customInput').value.trim();
+                if (!v) { document.getElementById('customInput').focus(); return; }
+                selectedSkin = v;
+            }
+            goTo('ingredients');
+        }
+
+        function showLoaderStep(id, delay, done) {
+            setTimeout(() => {
+                const el = document.getElementById(id);
+                el.classList.add('show');
+                if (done) setTimeout(() => el.classList.add('done'), done);
+            }, delay);
+        }
+
+        async function analyzeIngredients() {
+            const ingredients = document.getElementById('ingredientsBox').value.trim();
+            const errBox = document.getElementById('errorBox');
+            if (!ingredients) {
+                errBox.style.display = 'block';
+                document.getElementById('ingredientsBox').focus();
+                return;
+            }
+            errBox.style.display = 'none';
+
+            goTo('loading');
+            setTimeout(() => { document.getElementById('loaderFill').style.width = '80%'; }, 200);
+            showLoaderStep('ls1', 300, 900);
+            showLoaderStep('ls2', 900, 1600);
+            showLoaderStep('ls3', 1600, 2400);
+            showLoaderStep('ls4', 2400, null);
+
+            const prompt = `You are a skincare ingredient expert. The user has "${selectedSkin}" skin and pasted this ingredient list:
+
+${ingredients}
+
+Analyze the top 12 most notable ingredients. Return ONLY a JSON object, no markdown, no extra text:
+{
+  "overall": "Suitable" | "Use with caution" | "Not recommended",
+  "overallReason": "1-2 sentences summarizing how suitable this product is for this skin type.",
+  "goodCount": number,
+  "cautionCount": number,
+  "avoidCount": number,
+  "ingredients": [
+    { "name": "short ingredient name", "rating": "good"|"caution"|"avoid", "reason": "one short sentence max 12 words" }
+  ]
+}`;
+
+            try {
+                const resp = await fetch("/api/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "claude-sonnet-4-20250514",
+                        max_tokens: 1000,
+                        messages: [{ role: "user", content: prompt }]
+                    })
+                });
+                const data = await resp.json();
+                const text = data.content.map(i => i.text || '').join('');
+                const clean = text.replace(/```json|```/g, '').trim();
+                const result = JSON.parse(clean);
+                document.getElementById('loaderFill').style.width = '100%';
+                setTimeout(() => showResults(result), 600);
+            } catch (e) {
+                goTo('ingredients');
+                document.getElementById('errorBox').textContent = 'Something went wrong. Please try again.';
+                document.getElementById('errorBox').style.display = 'block';
+            }
+        }
+
+        function showResults(result) {
+            const skinIcons = { Oily: '💧', Dry: '🌵', Combination: '⚖️', Sensitive: '🌸', Normal: '🌿' };
+            const icon = skinIcons[selectedSkin] || '✏️';
+            document.getElementById('skinTypeBadge').innerHTML = icon + ' ' + selectedSkin + ' skin';
+
+            const overallClass = result.overall === 'Suitable' ? 'suitable' : result.overall === 'Use with caution' ? 'caution' : 'avoid';
+            const overallIcon = result.overall === 'Suitable' ? '✅' : result.overall === 'Use with caution' ? '⚠️' : '❌';
+            document.getElementById('overallCard').innerHTML = `
+      <div class="overall-card ${overallClass}">
+        <div class="overall-verdict">${overallIcon} ${result.overall}</div>
+        <div class="overall-reason">${result.overallReason}</div>
+      </div>`;
+
+            document.getElementById('metricsRow').innerHTML = `
+      <div class="metric-card">
+        <div class="metric-num good">${result.goodCount}</div>
+        <div class="metric-label">Good for you</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num caution">${result.cautionCount}</div>
+        <div class="metric-label">Use caution</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-num avoid">${result.avoidCount}</div>
+        <div class="metric-label">Avoid</div>
+      </div>`;
+
+            const groups = { avoid: [], caution: [], good: [] };
+            result.ingredients.forEach(i => { if (groups[i.rating]) groups[i.rating].push(i); });
+
+            const sections = [
+                { key: 'avoid', label: 'Ingredients to avoid' },
+                { key: 'caution', label: 'Use with caution' },
+                { key: 'good', label: 'Good for your skin' }
+            ];
+
+            let html = '';
+            sections.forEach(sec => {
+                if (!groups[sec.key].length) return;
+                html += `<div class="ing-section">
+        <div class="ing-section-header">
+          <div class="ing-section-dot ${sec.key}"></div>
+          <div class="ing-section-title">${sec.label}</div>
+        </div>`;
+                groups[sec.key].forEach(ing => {
+                    html += `<div class="ing-row">
+          <span class="ing-name-pill ${ing.rating}">${ing.name}</span>
+          <span class="ing-reason">${ing.reason}</span>
+        </div>`;
+                });
+                html += '</div>';
+            });
+
+            document.getElementById('resultsBody').innerHTML = html;
+            goTo('results');
+        }
+    </script>
+</body>
+
+</html>
