@@ -17,7 +17,7 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 MODEL = "openrouter/auto"
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/data", response_class=HTMLResponse)
 async def serve_html():
     html_path = os.path.join(os.path.dirname(__file__), "index.html")
     with open(html_path, "r", encoding="utf-8") as f:
