@@ -412,14 +412,14 @@
             showLoaderStep('ls3', 1600, 2400);
             showLoaderStep('ls4', 2400, null);
 
-            const prompt = `You are a skincare ingredient expert. The user has "${selectedSkin}" skin and pasted this ingredient list:\n\n${ingredients}\n\nAnalyze all the ingredients. Return ONLY a JSON object, no markdown, no extra text:\n{\n  "overall": "Suitable" | "Use with caution" | "Not recommended",\n  "overallReason": "1-2 sentences summarizing how suitable this product is for this skin type.",\n  "goodCount": number,\n  "cautionCount": number,\n  "avoidCount": number,\n  "ingredients": [\n    { "name": "short ingredient name", "rating": "good"|"caution"|"avoid", "reason": "one short sentence max 12 words" }\n  ]\n}`;
+            const prompt = `You are a skincare ingredient expert. The user has "${selectedSkin}" skin and pasted this ingredient list:\n\n${ingredients}\n\nAnalyze the top 12 most notable ingredients. Return ONLY a JSON object, no markdown, no extra text:\n{\n  "overall": "Suitable" | "Use with caution" | "Not recommended",\n  "overallReason": "1-2 sentences summarizing how suitable this product is for this skin type.",\n  "goodCount": number,\n  "cautionCount": number,\n  "avoidCount": number,\n  "ingredients": [\n    { "name": "short ingredient name", "rating": "good"|"caution"|"avoid", "reason": "one short sentence max 12 words" }\n  ]\n}`;
 
             try {
                 const resp = await fetch("/api/analyze", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        model: "openrouter/auto",
+                        model: "claude-sonnet-4-20250514",
                         max_tokens: 1000,
                         messages: [{ role: "user", content: prompt }]
                     })
