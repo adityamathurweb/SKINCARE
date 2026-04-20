@@ -3,8 +3,8 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, HTMLResponse
-import dotenv
-dotenv.load_dotenv()
+from dotenv import load_dotenv
+load_dotenv()  # loads .env locally; no-op on Render (env vars set via dashboard)
 app = FastAPI()
 
 app.add_middleware(
