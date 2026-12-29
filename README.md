@@ -82,9 +82,10 @@ sequenceDiagram
 
 ```text
 skinwow/
-├── index.html   # Frontend UI, styles, and client-side logic
-├── main.py      # FastAPI server and OpenRouter proxy
-└── README.md    # Project documentation
+├── index.html         # Frontend UI, styles, and client-side logic
+├── main.py            # FastAPI server and OpenRouter proxy
+└── README.md          # Project documentation
+└── requirments.txt    # Required Python Modules
 ```
 
 ---
